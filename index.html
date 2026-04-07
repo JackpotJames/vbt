@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VBT">
+<meta name="theme-color" content="#0f0f1a">
+<title>VBT – Value Bet Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #0f0f1a;
+  --card: #161625;
+  --border: #1e1e30;
+  --green: #34d399;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --txt: #e2e2e2;
+  --dim: #666;
+  --dimmer: #444;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Menlo', 'SF Mono', 'Courier New', monospace;
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bot);
+}
+input[type="number"] { -moz-appearance: textfield; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* HEADER */
+.hdr { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+.brand { font-size: 22px; font-weight: 900; color: var(--green); letter-spacing: 3px; }
+.brand-sub { font-size: 9px; color: var(--dim); letter-spacing: 2px; margin-top: 2px; }
+.bank-box { text-align: right; background: rgba(52,211,153,0.06); padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(52,211,153,0.15); }
+.bank-lbl { font-size: 8px; color: var(--green); letter-spacing: 2px; }
+.bank-val { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+/* NAV */
+.nav { display: flex; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 10; }
+.nav-btn { flex: 1; padding: 10px 0 8px; background: none; border: none; color: var(--dim); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-family: inherit; font-size: 10px; transition: color 0.2s; border-bottom: 2px solid transparent; }
+.nav-btn.on { color: var(--green); border-bottom-color: var(--green); }
+.nav-ico { font-size: 20px; }
+
+/* BODY */
+.body { padding: 14px 14px 100px; max-width: 480px; margin: 0 auto; }
+
+/* GRID */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.card { background: var(--card); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+.card-lbl { font-size: 9px; color: var(--dim); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; }
+.card-val { font-size: 22px; font-weight: 800; color: #fff; }
+.card-sub { font-size: 10px; color: var(--dimmer); margin-top: 3px; }
+
+/* SECTION */
+.sec-title { font-size: 12px; font-weight: 700; color: var(--green); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px; }
+
+/* CHART */
+.chart-box { background: var(--card); border-radius: 10px; padding: 14px 10px 10px; margin-bottom: 14px; border: 1px solid var(--border); }
+.chart-canvas { width: 100%; height: 160px; }
+
+/* EMPTY */
+.empty { text-align: center; padding: 32px 16px; background: var(--card); border-radius: 10px; border: 1px dashed rgba(255,255,255,0.08); }
+.empty-ico { font-size: 36px; margin-bottom: 8px; }
+.empty-txt { color: var(--dim); font-size: 13px; }
+
+/* FORM */
+.sport-row { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.chip { padding: 7px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: #888; font-size: 13px; cursor: pointer; font-family: inherit; }
+.chip.on { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.3); color: var(--green); }
+.field { margin-bottom: 12px; }
+.lbl { font-size: 9px; color: var(--dim); letter-spacing: 1.5px; text-transform: uppercase; display: block; margin-bottom: 5px; }
+.inp { width: 100%; padding: 11px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 15px; font-family: inherit; outline: none; }
+.inp:focus { border-color: rgba(52,211,153,0.4); }
+.inp-row { display: flex; gap: 10px; }
+.inp-row .field { flex: 1; }
+
+/* CALC */
+.calc-box { background: rgba(52,211,153,0.04); border: 1px solid rgba(52,211,153,0.12); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.calc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.calc-lbl { font-size: 11px; color: #888; }
+.calc-val { font-size: 14px; font-weight: 700; color: var(--green); }
+.warn { margin-top: 6px; padding: 6px 10px; background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); border-radius: 6px; color: var(--yellow); font-size: 11px; }
+
+/* BUTTONS */
+.main-btn { width: 100%; padding: 13px; background: var(--green); border: none; border-radius: 10px; color: #000; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; letter-spacing: 1px; }
+.main-btn:active { opacity: 0.8; }
+.main-btn.red { background: var(--red); }
+
+/* BET CARD */
+.bet-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--dimmer); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.bet-card.won { border-left-color: var(--green); }
+.bet-card.lost { border-left-color: var(--red); }
+.bet-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.bet-sport { font-size: 16px; }
+.bet-match { font-size: 12px; font-weight: 600; color: #ddd; flex: 1; }
+.bet-date { font-size: 10px; color: var(--dimmer); }
+.bet-mid { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.bet-pick { font-size: 12px; color: var(--green); font-weight: 600; }
+.bet-info { font-size: 10px; color: var(--dim); }
+.bet-bot { display: flex; justify-content: space-between; align-items: center; }
+.bet-stake { font-size: 14px; font-weight: 700; color: #fff; }
+.bet-actions { display: flex; gap: 6px; align-items: center; }
+.btn-won, .btn-lost { padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; border: 1px solid; }
+.btn-won { background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.25); color: var(--green); }
+.btn-lost { background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.25); color: var(--red); }
+.badge { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.badge.won { background: rgba(52,211,153,0.15); color: var(--green); }
+.badge.lost { background: rgba(248,113,113,0.15); color: var(--red); }
+.del-btn { padding: 4px 8px; background: none; border: none; cursor: pointer; font-size: 14px; opacity: 0.4; }
+
+/* TOAST */
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--green); color: #000; padding: 10px 20px; border-radius: 16px; font-size: 13px; font-weight: 700; z-index: 999; font-family: inherit; box-shadow: 0 4px 20px rgba(52,211,153,0.3); transition: transform 0.3s ease; pointer-events: none; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* SETUP KELLY ROW */
+.kelly-row { display: flex; gap: 6px; margin-bottom: 14px; }
+
+/* HIDDEN */
+.hidden { display: none; }
+
+/* SAVE INDICATOR */
+.save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-left: 6px; animation: pulse 1s ease-in-out; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div>
+    <div class="brand">VBT</div>
+    <div class="brand-sub">Value Bet Tracker</div>
+  </div>
+  <div class="bank-box">
+    <div class="bank-lbl">BANKROLL</div>
+    <div class="bank-val" id="bankrollDisplay">€50.00</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn on" data-tab="dash" onclick="switchTab('dash')"><span class="nav-ico">📊</span>Stats</button>
+  <button class="nav-btn" data-tab="add" onclick="switchTab('add')"><span class="nav-ico">➕</span>Neu</button>
+  <button class="nav-btn" data-tab="bets" onclick="switchTab('bets')"><span class="nav-ico">📋</span>Wetten</button>
+  <button class="nav-btn" data-tab="setup" onclick="switchTab('setup')"><span class="nav-ico">⚙️</span>Setup</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="body" id="tab-dash">
+  <div class="grid">
+    <div class="card"><div class="card-lbl">Wetten</div><div class="card-val" id="statTotal">0</div><div class="card-sub" id="statOpen">0 offen</div></div>
+    <div class="card"><div class="card-lbl">Win Rate</div><div class="card-val" id="statWR">0.0%</div><div class="card-sub" id="statWL">0W / 0L</div></div>
+    <div class="card"><div class="card-lbl">Profit</div><div class="card-val" id="statProfit">€0.00</div><div class="card-sub" id="statStaked">Einsatz: €0.00</div></div>
+    <div class="card"><div class="card-lbl">ROI</div><div class="card-val" id="statROI">0.0%</div><div class="card-sub">Ziel: 5-10%</div></div>
+  </div>
+  <div class="chart-box" id="chartContainer" style="display:none;">
+    <div class="sec-title">Profit-Verlauf</div>
+    <canvas class="chart-canvas" id="chartCanvas"></canvas>
+  </div>
+  <div class="empty" id="emptyDash"><div class="empty-ico">📊</div><div class="empty-txt">Noch keine abgeschlossenen Wetten</div></div>
+</div>
+
+<!-- ADD BET -->
+<div class="body hidden" id="tab-add">
+  <div class="sec-title">Neue Wette</div>
+  <div class="sport-row" id="sportRow">
+    <button class="chip on" data-sport="basketball" onclick="pickSport('basketball')">🏀 NBA</button>
+    <button class="chip" data-sport="tennis" onclick="pickSport('tennis')">🎾 Tennis</button>
+    <button class="chip" data-sport="football" onclick="pickSport('football')">⚽ Fußball</button>
+    <button class="chip" data-sport="ufc" onclick="pickSport('ufc')">🥊 UFC</button>
+  </div>
+  <div class="field"><label class="lbl">Spiel</label><input class="inp" id="fMatch" placeholder="z.B. Wizards vs Bulls"></div>
+  <div class="field"><label class="lbl">Dein Pick</label><input class="inp" id="fPick" placeholder="z.B. Bulls"></div>
+  <div class="inp-row">
+    <div class="field"><label class="lbl">AI Prob %</label><input class="inp" id="fProb" type="number" inputmode="decimal" placeholder="79"></div>
+    <div class="field"><label class="lbl">Quote</label><input class="inp" id="fOdds" type="number" inputmode="decimal" step="0.01" placeholder="1.41"></div>
+  </div>
+  <div class="calc-box" id="calcBox" style="display:none;">
+    <div class="calc-row"><span class="calc-lbl">Expected Value</span><span class="calc-val" id="calcEV">-</span></div>
+    <div class="calc-row"><span class="calc-lbl" id="calcKellyLabel">Einsatz (Half Kelly)</span><span class="calc-val" id="calcStake">-</span></div>
+    <div class="calc-row"><span class="calc-lbl" id="calcCapLabel">Cap: 5%</span><span class="calc-val" id="calcCapVal"></span></div>
+    <div class="warn" id="warnEV" style="display:none;"></div>
+    <div class="warn" id="warnProb" style="display:none;"></div>
+  </div>
+  <button class="main-btn" onclick="addBet()">Wette hinzufügen</button>
+</div>
+
+<!-- BETS -->
+<div class="body hidden" id="tab-bets">
+  <div class="sec-title" id="betsTitle">Wetten (0)</div>
+  <div id="betsList"></div>
+  <div class="empty" id="emptyBets"><div class="empty-ico">🎯</div><div class="empty-txt">Noch keine Wetten</div></div>
+</div>
+
+<!-- SETUP -->
+<div class="body hidden" id="tab-setup">
+  <div class="sec-title">Setup</div>
+  <div class="field"><label class="lbl">Bankroll (€)</label><input class="inp" id="sBankroll" type="number" inputmode="decimal"></div>
+  <div class="field">
+    <label class="lbl">Kelly Fraction</label>
+    <div class="kelly-row">
+      <button class="chip" data-kelly="0.25" onclick="setKelly(0.25)">Quarter</button>
+      <button class="chip on" data-kelly="0.5" onclick="setKelly(0.5)">Half</button>
+      <button class="chip" data-kelly="1" onclick="setKelly(1)">Full</button>
+    </div>
+  </div>
+  <div class="inp-row">
+    <div class="field"><label class="lbl">Min EV %</label><input class="inp" id="sMinEV" type="number" inputmode="decimal"></div>
+    <div class="field"><label class="lbl">Min Prob %</label><input class="inp" id="sMinProb" type="number" inputmode="decimal"></div>
+  </div>
+  <div class="field">
+    <label class="lbl">Max Einsatz % pro Wette</label>
+    <input class="inp" id="sMaxPct" type="number" inputmode="decimal">
+    <div style="font-size:11px;color:#555;margin-top:4px;" id="sMaxInfo"></div>
+  </div>
+  <div class="calc-box" id="setupSummary">
+    <div class="calc-row"><span class="calc-lbl">Kelly</span><span class="calc-val" id="sumKelly">Half</span></div>
+    <div class="calc-row"><span class="calc-lbl">Max/Wette</span><span class="calc-val" id="sumMax">5% = €2.50</span></div>
+    <div class="calc-row"><span class="calc-lbl">Filter</span><span class="calc-val" id="sumFilter">EV≥10% · P≥25%</span></div>
+  </div>
+  <button class="main-btn red" onclick="resetAll()" style="margin-top:24px;">Alles zurücksetzen</button>
+</div>
+
+<script>
+// ============ STATE ============
+const STORAGE_KEY = 'vbt-data-v3';
+const DEFAULTS = {
+  bankroll: 50,
+  bets: [],
+  cfg: { kelly: 0.5, minEV: 10, minProb: 25, maxPct: 5 }
+};
+
+let state = loadState();
+let currentSport = 'basketball';
+let currentTab = 'dash';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return {
+        ...DEFAULTS,
+        ...saved,
+        cfg: { ...DEFAULTS.cfg, ...(saved.cfg || {}) },
+        bets: saved.bets || []
+      };
+    }
+  } catch (e) {
+    console.error('Load failed:', e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error('Save failed:', e);
+    flash('⚠️ Speichern fehlgeschlagen!');
+  }
+}
+
+// ============ TOAST ============
+let toastTimer = null;
+function flash(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (msg.includes('⚠️')) {
+    el.style.background = '#fbbf24';
+  } else {
+    el.style.background = '#34d399';
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ============ NAV ============
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ['dash', 'add', 'bets', 'setup'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+  });
+  if (tab === 'dash') renderDashboard();
+  if (tab === 'bets') renderBets();
+  if (tab === 'setup') renderSetup();
+}
+
+// ============ SPORT ============
+function pickSport(s) {
+  currentSport = s;
+  document.querySelectorAll('#sportRow .chip').forEach(b => b.classList.toggle('on', b.dataset.sport === s));
+}
+
+// ============ KELLY CALC ============
+function calcKelly(prob, odds, frac, maxPct, bankroll) {
+  const p = prob / 100;
+  const b = odds - 1;
+  if (b <= 0) return 0;
+  const k = (p * odds - 1) / b;
+  if (k <= 0) return 0;
+  const pct = Math.min(k * frac, maxPct / 100);
+  return Math.round(pct * bankroll * 100) / 100;
+}
+
+function calcEV(prob, odds) {
+  return ((prob / 100) * odds - 1) * 100;
+}
+
+function updateCalc() {
+  const prob = parseFloat(document.getElementById('fProb').value);
+  const odds = parseFloat(document.getElementById('fOdds').value);
+  const box = document.getElementById('calcBox');
+
+  if (!prob || !odds || prob <= 0 || odds <= 1) {
+    box.style.display = 'none';
+    return;
+  }
+
+  box.style.display = 'block';
+  const ev = calcEV(prob, odds);
+  const stake = calcKelly(prob, odds, state.cfg.kelly, state.cfg.maxPct, state.bankroll);
+  const kellyName = state.cfg.kelly === 0.25 ? 'Quarter' : state.cfg.kelly === 0.5 ? 'Half' : 'Full';
+
+  const evEl = document.getElementById('calcEV');
+  evEl.textContent = (ev > 0 ? '+' : '') + ev.toFixed(1) + '%';
+  evEl.style.color = ev >= 10 ? '#34d399' : ev > 0 ? '#fbbf24' : '#f87171';
+
+  document.getElementById('calcKellyLabel').textContent = 'Einsatz (' + kellyName + ' Kelly)';
+  document.getElementById('calcStake').textContent = '€' + stake.toFixed(2);
+  document.getElementById('calcCapLabel').textContent = 'Cap: ' + state.cfg.maxPct + '% = €' + (state.bankroll * state.cfg.maxPct / 100).toFixed(2);
+
+  const wEV = document.getElementById('warnEV');
+  const wProb = document.getElementById('warnProb');
+  if (ev < state.cfg.minEV) {
+    wEV.style.display = 'block';
+    wEV.textContent = '⚠️ EV ' + ev.toFixed(1) + '% unter Filter (' + state.cfg.minEV + '%)';
+  } else { wEV.style.display = 'none'; }
+
+  if (prob < state.cfg.minProb) {
+    wProb.style.display = 'block';
+    wProb.textContent = '⚠️ Prob ' + prob + '% unter Filter (' + state.cfg.minProb + '%)';
+  } else { wProb.style.display = 'none'; }
+}
+
+document.getElementById('fProb').addEventListener('input', updateCalc);
+document.getElementById('fOdds').addEventListener('input', updateCalc);
+
+// ============ ADD BET ============
+function addBet() {
+  const match = document.getElementById('fMatch').value.trim();
+  const pick = document.getElementById('fPick').value.trim();
+  const prob = parseFloat(document.getElementById('fProb').value);
+  const odds = parseFloat(document.getElementById('fOdds').value);
+
+  if (!match || !pick || !prob || !odds) {
+    flash('⚠️ Alle Felder ausfüllen!');
+    return;
+  }
+
+  const ev = calcEV(prob, odds);
+  const stake = calcKelly(prob, odds, state.cfg.kelly, state.cfg.maxPct, state.bankroll);
+
+  if (ev < state.cfg.minEV) {
+    flash('⚠️ EV zu niedrig (' + ev.toFixed(1) + '%)');
+    return;
+  }
+  if (prob < state.cfg.minProb) {
+    flash('⚠️ Prob zu niedrig (' + prob + '%)');
+    return;
+  }
+
+  const bet = {
+    id: Date.now(),
+    date: new Date().toISOString().slice(0, 10),
+    match, pick,
+    sport: currentSport,
+    prob, odds,
+    ev: Math.round(ev * 10) / 10,
+    stake,
+    result: 'pending'
+  };
+
+  state.bets.push(bet);
+  save();
+
+  document.getElementById('fMatch').value = '';
+  document.getElementById('fPick').value = '';
+  document.getElementById('fProb').value = '';
+  document.getElementById('fOdds').value = '';
+  document.getElementById('calcBox').style.display = 'none';
+
+  flash('✅ Gespeichert!');
+  switchTab('bets');
+}
+
+// ============ BET ACTIONS ============
+function markBet(id, result) {
+  const bet = state.bets.find(b => b.id === id);
+  if (!bet) return;
+
+  // Undo previous
+  if (bet.result === 'won') state.bankroll -= bet.stake * (bet.odds - 1);
+  if (bet.result === 'lost') state.bankroll += bet.stake;
+
+  // Apply new
+  if (result === 'won') state.bankroll += bet.stake * (bet.odds - 1);
+  if (result === 'lost') state.bankroll -= bet.stake;
+
+  state.bankroll = Math.round(state.bankroll * 100) / 100;
+  bet.result = result;
+  save();
+  updateBankrollDisplay();
+  renderBets();
+  flash(result === 'won' ? '💰 Gewonnen!' : '❌ Verloren');
+}
+
+function delBet(id) {
+  const bet = state.bets.find(b => b.id === id);
+  if (!bet) return;
+  if (bet.result === 'won') state.bankroll -= bet.stake * (bet.odds - 1);
+  if (bet.result === 'lost') state.bankroll += bet.stake;
+  state.bankroll = Math.round(state.bankroll * 100) / 100;
+  state.bets = state.bets.filter(b => b.id !== id);
+  save();
+  updateBankrollDisplay();
+  renderBets();
+  flash('🗑 Gelöscht');
+}
+
+// ============ RENDER ============
+function updateBankrollDisplay() {
+  document.getElementById('bankrollDisplay').textContent = '€' + state.bankroll.toFixed(2);
+}
+
+const sportIcons = { basketball: '🏀', tennis: '🎾', football: '⚽', ufc: '🥊' };
+
+function renderBets() {
+  const list = document.getElementById('betsList');
+  const empty = document.getElementById('emptyBets');
+  document.getElementById('betsTitle').textContent = 'Wetten (' + state.bets.length + ')';
+
+  if (state.bets.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = [...state.bets].reverse().map(b => {
+    const cls = b.result === 'won' ? 'won' : b.result === 'lost' ? 'lost' : '';
+    const icon = sportIcons[b.sport] || '⚽';
+    let actionHTML;
+    if (b.result === 'pending') {
+      actionHTML = `<div class="bet-actions">
+        <button class="btn-won" onclick="markBet(${b.id},'won')">✓ Won</button>
+        <button class="btn-lost" onclick="markBet(${b.id},'lost')">✗ Lost</button>
+      </div>`;
+    } else {
+      const gain = b.result === 'won'
+        ? '+€' + (b.stake * (b.odds - 1)).toFixed(2)
+        : '-€' + b.stake.toFixed(2);
+      actionHTML = `<div class="bet-actions">
+        <span class="badge ${b.result}">${gain}</span>
+        <button class="del-btn" onclick="delBet(${b.id})">🗑</button>
+      </div>`;
+    }
+    return `<div class="bet-card ${cls}">
+      <div class="bet-top"><span class="bet-sport">${icon}</span><span class="bet-match">${b.match}</span><span class="bet-date">${b.date}</span></div>
+      <div class="bet-mid"><span class="bet-pick">${b.pick}</span><span class="bet-info">Q ${b.odds} · EV ${b.ev > 0 ? '+' : ''}${b.ev}%</span></div>
+      <div class="bet-bot"><span class="bet-stake">€${b.stake.toFixed(2)}</span>${actionHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  updateBankrollDisplay();
+  const settled = state.bets.filter(b => b.result !== 'pending');
+  const wins = settled.filter(b => b.result === 'won').length;
+  const losses = settled.filter(b => b.result === 'lost').length;
+  const totalStaked = settled.reduce((a, b) => a + b.stake, 0);
+  const profit = settled.reduce((a, b) => {
+    if (b.result === 'won') return a + b.stake * (b.odds - 1);
+    if (b.result === 'lost') return a - b.stake;
+    return a;
+  }, 0);
+  const roi = totalStaked > 0 ? (profit / totalStaked) * 100 : 0;
+  const wr = settled.length > 0 ? (wins / settled.length) * 100 : 0;
+  const open = state.bets.filter(b => b.result === 'pending').length;
+
+  document.getElementById('statTotal').textContent = settled.length;
+  document.getElementById('statOpen').textContent = open + ' offen';
+
+  const wrEl = document.getElementById('statWR');
+  wrEl.textContent = wr.toFixed(1) + '%';
+  wrEl.style.color = wr >= 50 ? '#34d399' : wr > 0 ? '#fbbf24' : '#888';
+  document.getElementById('statWL').textContent = wins + 'W / ' + losses + 'L';
+
+  const profEl = document.getElementById('statProfit');
+  profEl.textContent = (profit >= 0 ? '+' : '') + '€' + profit.toFixed(2);
+  profEl.style.color = profit >= 0 ? '#34d399' : '#f87171';
+  document.getElementById('statStaked').textContent = 'Einsatz: €' + totalStaked.toFixed(2);
+
+  const roiEl = document.getElementById('statROI');
+  roiEl.textContent = (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%';
+  roiEl.style.color = roi >= 0 ? '#34d399' : '#f87171';
+
+  // Chart
+  const chartContainer = document.getElementById('chartContainer');
+  const emptyDash = document.getElementById('emptyDash');
+
+  if (settled.length < 2) {
+    chartContainer.style.display = 'none';
+    emptyDash.style.display = settled.length === 0 ? 'block' : 'none';
+    return;
+  }
+
+  emptyDash.style.display = 'none';
+  chartContainer.style.display = 'block';
+  drawChart(settled);
+}
+
+function drawChart(settled) {
+  const canvas = document.getElementById('chartCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+
+  // Data
+  let cum = 0;
+  const points = settled.map((b, i) => {
+    if (b.result === 'won') cum += b.stake * (b.odds - 1);
+    if (b.result === 'lost') cum -= b.stake;
+    return { x: i, y: Math.round(cum * 100) / 100 };
+  });
+
+  const pad = { t: 10, r: 10, b: 24, l: 44 };
+  const gW = W - pad.l - pad.r;
+  const gH = H - pad.t - pad.b;
+
+  const minY = Math.min(0, ...points.map(p => p.y));
+  const maxY = Math.max(0, ...points.map(p => p.y));
+  const rangeY = maxY - minY || 1;
+
+  const scaleX = (i) => pad.l + (i / (points.length - 1)) * gW;
+  const scaleY = (v) => pad.t + gH - ((v - minY) / rangeY) * gH;
+
+  // Clear
+  ctx.clearRect(0, 0, W, H);
+
+  // Zero line
+  const zeroY = scaleY(0);
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(pad.l, zeroY);
+  ctx.lineTo(W - pad.r, zeroY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Y labels
+  ctx.fillStyle = '#555';
+  ctx.font = '10px Menlo, monospace';
+  ctx.textAlign = 'right';
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const v = minY + (rangeY / steps) * i;
+    const y = scaleY(v);
+    ctx.fillText('€' + v.toFixed(0), pad.l - 6, y + 3);
+  }
+
+  // X labels
+  ctx.textAlign = 'center';
+  const labelStep = Math.max(1, Math.floor(points.length / 5));
+  points.forEach((p, i) => {
+    if (i % labelStep === 0 || i === points.length - 1) {
+      ctx.fillText('#' + (i + 1), scaleX(i), H - 4);
+    }
+  });
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
+  grad.addColorStop(0, 'rgba(52,211,153,0.15)');
+  grad.addColorStop(1, 'rgba(52,211,153,0)');
+
+  ctx.beginPath();
+  ctx.moveTo(scaleX(0), scaleY(0));
+  points.forEach((p, i) => ctx.lineTo(scaleX(i), scaleY(p.y)));
+  ctx.lineTo(scaleX(points.length - 1), scaleY(0));
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  points.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(scaleX(i), scaleY(p.y));
+    else ctx.lineTo(scaleX(i), scaleY(p.y));
+  });
+  ctx.stroke();
+
+  // Dots
+  points.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(scaleX(i), scaleY(p.y), 3, 0, Math.PI * 2);
+    ctx.fillStyle = p.y >= 0 ? '#34d399' : '#f87171';
+    ctx.fill();
+  });
+}
+
+function renderSetup() {
+  document.getElementById('sBankroll').value = state.bankroll;
+  document.getElementById('sMinEV').value = state.cfg.minEV;
+  document.getElementById('sMinProb').value = state.cfg.minProb;
+  document.getElementById('sMaxPct').value = state.cfg.maxPct;
+
+  document.querySelectorAll('.kelly-row .chip').forEach(b => {
+    b.classList.toggle('on', parseFloat(b.dataset.kelly) === state.cfg.kelly);
+  });
+
+  updateSetupSummary();
+}
+
+function updateSetupSummary() {
+  const kellyName = state.cfg.kelly === 0.25 ? 'Quarter' : state.cfg.kelly === 0.5 ? 'Half' : 'Full';
+  document.getElementById('sumKelly').textContent = kellyName;
+  document.getElementById('sumMax').textContent = state.cfg.maxPct + '% = €' + (state.cfg.maxPct / 100 * state.bankroll).toFixed(2);
+  document.getElementById('sumFilter').textContent = 'EV≥' + state.cfg.minEV + '% · P≥' + state.cfg.minProb + '%';
+  document.getElementById('sMaxInfo').textContent = '= max €' + (state.cfg.maxPct / 100 * state.bankroll).toFixed(2);
+}
+
+// Setup listeners
+document.getElementById('sBankroll').addEventListener('input', function() {
+  state.bankroll = parseFloat(this.value) || 0;
+  save(); updateBankrollDisplay(); updateSetupSummary();
+});
+document.getElementById('sMinEV').addEventListener('input', function() {
+  state.cfg.minEV = parseFloat(this.value) || 0;
+  save(); updateSetupSummary();
+});
+document.getElementById('sMinProb').addEventListener('input', function() {
+  state.cfg.minProb = parseFloat(this.value) || 0;
+  save(); updateSetupSummary();
+});
+document.getElementById('sMaxPct').addEventListener('input', function() {
+  state.cfg.maxPct = parseFloat(this.value) || 5;
+  save(); updateSetupSummary();
+});
+
+function setKelly(v) {
+  state.cfg.kelly = v;
+  save();
+  document.querySelectorAll('.kelly-row .chip').forEach(b => {
+    b.classList.toggle('on', parseFloat(b.dataset.kelly) === v);
+  });
+  updateSetupSummary();
+}
+
+function resetAll() {
+  if (confirm('Alle Wetten löschen und Bankroll zurücksetzen?')) {
+    state = JSON.parse(JSON.stringify(DEFAULTS));
+    save();
+    updateBankrollDisplay();
+    renderSetup();
+    flash('Zurückgesetzt');
+  }
+}
+
+// ============ INIT ============
+updateBankrollDisplay();
+renderDashboard();
+
+// ============ SERVICE WORKER ============
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
