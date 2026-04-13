@@ -1,4 +1,4 @@
-const CACHE = 'vbt-v2';
+const CACHE = 'vbt-v3';
 const URLS = ['./index.html', './manifest.json'];
 
 self.addEventListener('install', e => {

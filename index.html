@@ -163,6 +163,17 @@ body::after{content:'';position:fixed;top:-20%;left:50%;transform:translateX(-50
   background:var(--lime);opacity:.4;border-radius:2px 0 0 2px}
 .info-card p{font-family:var(--mono);font-size:.65rem;color:var(--idim);line-height:1.7;padding-left:.7rem}
 .info-card strong{color:var(--lime)}
+
+.nba-dd{position:absolute;left:0;right:0;z-index:200;
+  background:var(--s2);border:1px solid rgba(200,255,0,.2);border-top:none;
+  border-radius:0 0 8px 8px;max-height:220px;overflow-y:auto;
+  box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.nba-dd-item{padding:.6rem .85rem;font-family:var(--mono);font-size:.78rem;color:var(--ink);
+  cursor:pointer;border-bottom:1px solid var(--bddim);transition:background .12s}
+.nba-dd-item:last-child{border-bottom:none}
+.nba-dd-item:hover,.nba-dd-item.active{background:var(--limedim);color:var(--lime)}
+.nba-dd-item .team-abbr{color:var(--lime);margin-right:.5rem;font-weight:700}
+#fieldMatch,#fieldPick{position:relative}
 </style>
 </head>
 <body>
@@ -203,8 +214,16 @@ body::after{content:'';position:fixed;top:-20%;left:50%;transform:translateX(-50
     <button class="chip" data-sport="football" onclick="pickSport('football')">&#9917; Fussball</button>
     <button class="chip" data-sport="ufc" onclick="pickSport('ufc')">&#129354; UFC</button>
   </div>
-  <div class="field"><label class="flbl">Spiel</label><input class="finp" id="fMatch" placeholder="z.B. Wizards vs Bulls"></div>
-  <div class="field"><label class="flbl">Dein Pick</label><input class="finp" id="fPick" placeholder="z.B. Bulls"></div>
+  <div class="field" id="fieldMatch">
+    <label class="flbl">Spiel</label>
+    <input class="finp" id="fMatch" placeholder="z.B. Wizards vs Bulls" autocomplete="off">
+    <div class="nba-dd" id="ddMatch" style="display:none"></div>
+  </div>
+  <div class="field" id="fieldPick">
+    <label class="flbl">Dein Pick</label>
+    <input class="finp" id="fPick" placeholder="z.B. Bulls" autocomplete="off">
+    <div class="nba-dd" id="ddPick" style="display:none"></div>
+  </div>
   <div class="inp-row">
     <div class="field"><label class="flbl">AI Prob %</label><input class="finp" id="fProb" type="number" inputmode="decimal" placeholder="79"></div>
     <div class="field"><label class="flbl">Quote</label><input class="finp" id="fOdds" type="number" inputmode="decimal" step="0.01" placeholder="1.41"></div>
@@ -308,6 +327,140 @@ function setKelly(v){state.cfg.kelly=v;save();document.querySelectorAll('.kelly-
 function resetAll(){if(confirm('Alle Wetten loeschen und Bankroll zuruecksetzen?')){state=JSON.parse(JSON.stringify(DEFAULTS));save();updateBankrollDisplay();renderSetup();flash('Zurückgesetzt')}}
 updateBankrollDisplay();
 renderDashboard();
+
+/* ── NBA TEAMS ── */
+const NBA_TEAMS = [
+  {abbr:'ATL',name:'Atlanta Hawks'},
+  {abbr:'BOS',name:'Boston Celtics'},
+  {abbr:'BKN',name:'Brooklyn Nets'},
+  {abbr:'CHA',name:'Charlotte Hornets'},
+  {abbr:'CHI',name:'Chicago Bulls'},
+  {abbr:'CLE',name:'Cleveland Cavaliers'},
+  {abbr:'DAL',name:'Dallas Mavericks'},
+  {abbr:'DEN',name:'Denver Nuggets'},
+  {abbr:'DET',name:'Detroit Pistons'},
+  {abbr:'GSW',name:'Golden State Warriors'},
+  {abbr:'HOU',name:'Houston Rockets'},
+  {abbr:'IND',name:'Indiana Pacers'},
+  {abbr:'LAC',name:'LA Clippers'},
+  {abbr:'LAL',name:'Los Angeles Lakers'},
+  {abbr:'MEM',name:'Memphis Grizzlies'},
+  {abbr:'MIA',name:'Miami Heat'},
+  {abbr:'MIL',name:'Milwaukee Bucks'},
+  {abbr:'MIN',name:'Minnesota Timberwolves'},
+  {abbr:'NOP',name:'New Orleans Pelicans'},
+  {abbr:'NYK',name:'New York Knicks'},
+  {abbr:'OKC',name:'Oklahoma City Thunder'},
+  {abbr:'ORL',name:'Orlando Magic'},
+  {abbr:'PHI',name:'Philadelphia 76ers'},
+  {abbr:'PHX',name:'Phoenix Suns'},
+  {abbr:'POR',name:'Portland Trail Blazers'},
+  {abbr:'SAC',name:'Sacramento Kings'},
+  {abbr:'SAS',name:'San Antonio Spurs'},
+  {abbr:'TOR',name:'Toronto Raptors'},
+  {abbr:'UTA',name:'Utah Jazz'},
+  {abbr:'WAS',name:'Washington Wizards'},
+];
+
+function showNbaDropdown(inputId, ddId, onSelect) {
+  const inp = document.getElementById(inputId);
+  const dd  = document.getElementById(ddId);
+
+  function render(filter) {
+    const q = filter.toLowerCase();
+    const matches = NBA_TEAMS.filter(t =>
+      t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q)
+    );
+    if (!matches.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = matches.map(t =>
+      `<div class="nba-dd-item" data-val="${t.name}">
+        <span class="team-abbr">${t.abbr}</span>${t.name}
+       </div>`
+    ).join('');
+    dd.style.display = 'block';
+    dd.querySelectorAll('.nba-dd-item').forEach(el => {
+      el.addEventListener('mousedown', e => {
+        e.preventDefault();
+        onSelect(el.dataset.val);
+        dd.style.display = 'none';
+      });
+    });
+  }
+
+  inp.addEventListener('focus', () => { if (currentSport==='basketball') render(inp.value) });
+  inp.addEventListener('input', () => { if (currentSport==='basketball') render(inp.value) });
+  inp.addEventListener('blur',  () => setTimeout(() => dd.style.display = 'none', 150));
+}
+
+function buildMatchDropdown() {
+  // For "Spiel": selecting a team prefills "Team A vs ..."
+  showNbaDropdown('fMatch', 'ddMatch', val => {
+    const cur = document.getElementById('fMatch').value;
+    // If already has " vs " just replace whole
+    if (cur.includes(' vs ')) {
+      const parts = cur.split(' vs ');
+      // figure out if user was typing left or right side
+      document.getElementById('fMatch').value = val + ' vs ' + (parts[1] || '');
+    } else {
+      document.getElementById('fMatch').value = val + ' vs ';
+    }
+    document.getElementById('fMatch').focus();
+    // re-open for second team
+    setTimeout(() => document.getElementById('ddMatch').style.display = 'none', 10);
+  });
+}
+
+function buildPickDropdown() {
+  showNbaDropdown('fPick', 'ddPick', val => {
+    document.getElementById('fPick').value = val;
+  });
+}
+
+// Smarter match field: after " vs " show dropdown for second team
+document.getElementById('fMatch').addEventListener('input', function() {
+  if (currentSport !== 'basketball') return;
+  const val = this.value;
+  const dd  = document.getElementById('ddMatch');
+  // Determine which side the user is typing
+  const vsParts = val.split(' vs ');
+  const query = vsParts.length >= 2 ? vsParts[vsParts.length-1] : vsParts[0];
+  const matches = NBA_TEAMS.filter(t =>
+    t.name.toLowerCase().includes(query.toLowerCase()) ||
+    t.abbr.toLowerCase().includes(query.toLowerCase())
+  );
+  if (!matches.length || !query) { dd.style.display='none'; return; }
+  dd.innerHTML = matches.map(t =>
+    `<div class="nba-dd-item" data-val="${t.name}">
+      <span class="team-abbr">${t.abbr}</span>${t.name}
+     </div>`
+  ).join('');
+  dd.style.display = 'block';
+  dd.querySelectorAll('.nba-dd-item').forEach(el => {
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      if (vsParts.length >= 2) {
+        document.getElementById('fMatch').value = vsParts.slice(0,-1).join(' vs ') + ' vs ' + el.dataset.val;
+      } else {
+        document.getElementById('fMatch').value = el.dataset.val + ' vs ';
+      }
+      dd.style.display = 'none';
+      document.getElementById('fMatch').focus();
+    });
+  });
+});
+
+// Toggle dropdowns based on sport
+const _origPickSport = pickSport;
+function pickSport(s) {
+  _origPickSport(s);
+  const isNba = s === 'basketball';
+  document.getElementById('fMatch').placeholder = isNba ? 'Team wählen oder tippen...' : 'z.B. Wizards vs Bulls';
+  document.getElementById('fPick').placeholder  = isNba ? 'Team wählen oder tippen...' : 'z.B. Bulls';
+}
+
+buildMatchDropdown();
+buildPickDropdown();
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
