@@ -328,138 +328,61 @@ function resetAll(){if(confirm('Alle Wetten loeschen und Bankroll zuruecksetzen?
 updateBankrollDisplay();
 renderDashboard();
 
-/* ── NBA TEAMS ── */
-const NBA_TEAMS = [
-  {abbr:'ATL',name:'Atlanta Hawks'},
-  {abbr:'BOS',name:'Boston Celtics'},
-  {abbr:'BKN',name:'Brooklyn Nets'},
-  {abbr:'CHA',name:'Charlotte Hornets'},
-  {abbr:'CHI',name:'Chicago Bulls'},
-  {abbr:'CLE',name:'Cleveland Cavaliers'},
-  {abbr:'DAL',name:'Dallas Mavericks'},
-  {abbr:'DEN',name:'Denver Nuggets'},
-  {abbr:'DET',name:'Detroit Pistons'},
-  {abbr:'GSW',name:'Golden State Warriors'},
-  {abbr:'HOU',name:'Houston Rockets'},
-  {abbr:'IND',name:'Indiana Pacers'},
-  {abbr:'LAC',name:'LA Clippers'},
-  {abbr:'LAL',name:'Los Angeles Lakers'},
-  {abbr:'MEM',name:'Memphis Grizzlies'},
-  {abbr:'MIA',name:'Miami Heat'},
-  {abbr:'MIL',name:'Milwaukee Bucks'},
-  {abbr:'MIN',name:'Minnesota Timberwolves'},
-  {abbr:'NOP',name:'New Orleans Pelicans'},
-  {abbr:'NYK',name:'New York Knicks'},
-  {abbr:'OKC',name:'Oklahoma City Thunder'},
-  {abbr:'ORL',name:'Orlando Magic'},
-  {abbr:'PHI',name:'Philadelphia 76ers'},
-  {abbr:'PHX',name:'Phoenix Suns'},
-  {abbr:'POR',name:'Portland Trail Blazers'},
-  {abbr:'SAC',name:'Sacramento Kings'},
-  {abbr:'SAS',name:'San Antonio Spurs'},
-  {abbr:'TOR',name:'Toronto Raptors'},
-  {abbr:'UTA',name:'Utah Jazz'},
-  {abbr:'WAS',name:'Washington Wizards'},
+
+/* ── NBA DROPDOWN ── */
+const NBA_TEAMS=[
+  {a:'ATL',n:'Atlanta Hawks'},{a:'BOS',n:'Boston Celtics'},{a:'BKN',n:'Brooklyn Nets'},
+  {a:'CHA',n:'Charlotte Hornets'},{a:'CHI',n:'Chicago Bulls'},{a:'CLE',n:'Cleveland Cavaliers'},
+  {a:'DAL',n:'Dallas Mavericks'},{a:'DEN',n:'Denver Nuggets'},{a:'DET',n:'Detroit Pistons'},
+  {a:'GSW',n:'Golden State Warriors'},{a:'HOU',n:'Houston Rockets'},{a:'IND',n:'Indiana Pacers'},
+  {a:'LAC',n:'LA Clippers'},{a:'LAL',n:'Los Angeles Lakers'},{a:'MEM',n:'Memphis Grizzlies'},
+  {a:'MIA',n:'Miami Heat'},{a:'MIL',n:'Milwaukee Bucks'},{a:'MIN',n:'Minnesota Timberwolves'},
+  {a:'NOP',n:'New Orleans Pelicans'},{a:'NYK',n:'New York Knicks'},{a:'OKC',n:'Oklahoma City Thunder'},
+  {a:'ORL',n:'Orlando Magic'},{a:'PHI',n:'Philadelphia 76ers'},{a:'PHX',n:'Phoenix Suns'},
+  {a:'POR',n:'Portland Trail Blazers'},{a:'SAC',n:'Sacramento Kings'},{a:'SAS',n:'San Antonio Spurs'},
+  {a:'TOR',n:'Toronto Raptors'},{a:'UTA',n:'Utah Jazz'},{a:'WAS',n:'Washington Wizards'}
 ];
 
-function showNbaDropdown(inputId, ddId, onSelect) {
-  const inp = document.getElementById(inputId);
-  const dd  = document.getElementById(ddId);
-
-  function render(filter) {
-    const q = filter.toLowerCase();
-    const matches = NBA_TEAMS.filter(t =>
-      t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q)
-    );
-    if (!matches.length) { dd.style.display = 'none'; return; }
-    dd.innerHTML = matches.map(t =>
-      `<div class="nba-dd-item" data-val="${t.name}">
-        <span class="team-abbr">${t.abbr}</span>${t.name}
-       </div>`
-    ).join('');
-    dd.style.display = 'block';
-    dd.querySelectorAll('.nba-dd-item').forEach(el => {
-      el.addEventListener('mousedown', e => {
-        e.preventDefault();
-        onSelect(el.dataset.val);
-        dd.style.display = 'none';
-      });
-    });
+function nbaDropdown(inpId, ddId, onPick){
+  const inp=document.getElementById(inpId);
+  const dd=document.getElementById(ddId);
+  function show(q){
+    if(currentSport!=='basketball'){dd.style.display='none';return}
+    const r=NBA_TEAMS.filter(t=>t.n.toLowerCase().includes(q.toLowerCase())||t.a.toLowerCase().includes(q.toLowerCase()));
+    if(!r.length||!q){dd.style.display='none';return}
+    dd.innerHTML=r.map(t=>`<div class="nba-dd-item" data-n="${t.n}"><span class="team-abbr">${t.a}</span>${t.n}</div>`).join('');
+    dd.style.display='block';
+    dd.querySelectorAll('.nba-dd-item').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault();onPick(el.dataset.n);dd.style.display='none'}));
   }
-
-  inp.addEventListener('focus', () => { if (currentSport==='basketball') render(inp.value) });
-  inp.addEventListener('input', () => { if (currentSport==='basketball') render(inp.value) });
-  inp.addEventListener('blur',  () => setTimeout(() => dd.style.display = 'none', 150));
+  inp.addEventListener('focus',()=>show(inp.value));
+  inp.addEventListener('input',()=>show(inp.value));
+  inp.addEventListener('blur',()=>setTimeout(()=>dd.style.display='none',180));
 }
 
-function buildMatchDropdown() {
-  // For "Spiel": selecting a team prefills "Team A vs ..."
-  showNbaDropdown('fMatch', 'ddMatch', val => {
-    const cur = document.getElementById('fMatch').value;
-    // If already has " vs " just replace whole
-    if (cur.includes(' vs ')) {
-      const parts = cur.split(' vs ');
-      // figure out if user was typing left or right side
-      document.getElementById('fMatch').value = val + ' vs ' + (parts[1] || '');
-    } else {
-      document.getElementById('fMatch').value = val + ' vs ';
-    }
-    document.getElementById('fMatch').focus();
-    // re-open for second team
-    setTimeout(() => document.getElementById('ddMatch').style.display = 'none', 10);
-  });
-}
-
-function buildPickDropdown() {
-  showNbaDropdown('fPick', 'ddPick', val => {
-    document.getElementById('fPick').value = val;
-  });
-}
-
-// Smarter match field: after " vs " show dropdown for second team
-document.getElementById('fMatch').addEventListener('input', function() {
-  if (currentSport !== 'basketball') return;
-  const val = this.value;
-  const dd  = document.getElementById('ddMatch');
-  // Determine which side the user is typing
-  const vsParts = val.split(' vs ');
-  const query = vsParts.length >= 2 ? vsParts[vsParts.length-1] : vsParts[0];
-  const matches = NBA_TEAMS.filter(t =>
-    t.name.toLowerCase().includes(query.toLowerCase()) ||
-    t.abbr.toLowerCase().includes(query.toLowerCase())
-  );
-  if (!matches.length || !query) { dd.style.display='none'; return; }
-  dd.innerHTML = matches.map(t =>
-    `<div class="nba-dd-item" data-val="${t.name}">
-      <span class="team-abbr">${t.abbr}</span>${t.name}
-     </div>`
-  ).join('');
-  dd.style.display = 'block';
-  dd.querySelectorAll('.nba-dd-item').forEach(el => {
-    el.addEventListener('mousedown', e => {
-      e.preventDefault();
-      if (vsParts.length >= 2) {
-        document.getElementById('fMatch').value = vsParts.slice(0,-1).join(' vs ') + ' vs ' + el.dataset.val;
-      } else {
-        document.getElementById('fMatch').value = el.dataset.val + ' vs ';
-      }
-      dd.style.display = 'none';
-      document.getElementById('fMatch').focus();
-    });
-  });
+nbaDropdown('fMatch','ddMatch',val=>{
+  const cur=document.getElementById('fMatch').value;
+  const parts=cur.split(' vs ');
+  if(parts.length>=2){
+    document.getElementById('fMatch').value=parts.slice(0,-1).join(' vs ')+' vs '+val;
+  } else {
+    document.getElementById('fMatch').value=val+' vs ';
+  }
 });
 
-// Toggle dropdowns based on sport
-const _origPickSport = pickSport;
-function pickSport(s) {
-  _origPickSport(s);
-  const isNba = s === 'basketball';
-  document.getElementById('fMatch').placeholder = isNba ? 'Team wählen oder tippen...' : 'z.B. Wizards vs Bulls';
-  document.getElementById('fPick').placeholder  = isNba ? 'Team wählen oder tippen...' : 'z.B. Bulls';
-}
+nbaDropdown('fPick','ddPick',val=>{
+  document.getElementById('fPick').value=val;
+});
 
-buildMatchDropdown();
-buildPickDropdown();
+// Update placeholders when sport changes
+const _ps=pickSport;
+pickSport=function(s){
+  _ps(s);
+  const nba=s==='basketball';
+  document.getElementById('fMatch').placeholder=nba?'Team antippen...':'z.B. Wizards vs Bulls';
+  document.getElementById('fPick').placeholder=nba?'Team antippen...':'z.B. Bulls';
+  document.getElementById('ddMatch').style.display='none';
+  document.getElementById('ddPick').style.display='none';
+};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
